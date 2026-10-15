@@ -30,6 +30,7 @@ export const ARCADE_ROUTES = [
   '/arcade',
   '/arcade/blockwords',
   '/arcade/cyber-snake',
+  '/link',
   '/picker-preview',
   '/profile',
 ];
