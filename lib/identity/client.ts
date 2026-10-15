@@ -431,3 +431,62 @@ export async function getGameBalance(wallet: string | null | undefined): Promise
     return 0;
   }
 }
+
+// Device sign-in (/link): details of the desktop app asking to sign in, shown before approving.
+export interface DeviceLinkDetails {
+  deviceName: string;
+  os: string;
+  client: string;
+  clientName: string;
+  city: string;
+  country: string;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export type DeviceLinkResult<T> =
+  | { ok: true; value: T }
+  | { ok: false; error: 'unauthenticated' | 'not_found' | 'rate_limited' | 'offline' | 'failed' };
+
+function deviceError(status: number): 'unauthenticated' | 'not_found' | 'rate_limited' | 'failed' {
+  if (status === 401) return 'unauthenticated';
+  if (status === 404) return 'not_found';
+  if (status === 429) return 'rate_limited';
+  return 'failed';
+}
+
+export async function lookupDeviceCode(userCode: string): Promise<DeviceLinkResult<DeviceLinkDetails>> {
+  try {
+    const r = await fetch(`${IDENTITY_URL}/api/auth/device/lookup?user_code=${encodeURIComponent(userCode)}`, {
+      credentials: 'include',
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!r.ok) return { ok: false, error: deviceError(r.status) };
+    return { ok: true, value: (await r.json()) as DeviceLinkDetails };
+  } catch {
+    return { ok: false, error: 'offline' };
+  }
+}
+
+export async function decideDeviceCode(
+  userCode: string,
+  decision: 'approve' | 'deny',
+): Promise<DeviceLinkResult<'approved' | 'denied'>> {
+  try {
+    const r = await fetch(`${IDENTITY_URL}/api/auth/device/approve`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ user_code: userCode, decision }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!r.ok) return { ok: false, error: deviceError(r.status) };
+    const j = await r.json();
+    return { ok: true, value: j.status === 'approved' ? 'approved' : 'denied' };
+  } catch {
+    return { ok: false, error: 'offline' };
+  }
+}
+
+/** Where /link sends a signed-in person back to finish a browser sign-in for a desktop app. */
+export const DESKTOP_AUTHORIZE_URL = `${IDENTITY_URL}/desktop/authorize`;
