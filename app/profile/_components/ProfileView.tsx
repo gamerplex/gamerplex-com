@@ -26,6 +26,7 @@ import { ReceiptActionModal } from "./ReceiptActionModal";
 import { getIdentity, getCredits, type IdentityUser } from "../../../lib/identity/client";
 import EmailLoginModal from "../../../components/arcade/EmailLoginModal";
 import SignInMethods from "../../../components/identity/SignInMethods";
+import YourDevices from "../../../components/identity/YourDevices";
 import ClaimHandleModal from "../../../components/arcade/ClaimHandleModal";
 import ReferrersBoard from "../../../components/arcade/ReferrersBoard";
 import LinkWalletButton from "../../../components/identity/LinkWalletButton";
@@ -504,6 +505,10 @@ export function ProfileView({
           />
         </Section>
 
+        <Section title="Your devices">
+          <YourDevices showDownload={!appMode} />
+        </Section>
+
         {/* ── Optional web3 upgrade ────────────────────────────────────── */}
         <Section title="Go on-chain (optional)">
           <div className="gx-web-only" style={{ ...glassPanel, padding: "18px 16px", borderRadius: 16 }}>
@@ -884,6 +889,12 @@ export function ProfileView({
             </div>
           )}
         </>
+      )}
+
+      {isOwnProfile && identity && (
+        <Section title="Your devices">
+          <YourDevices showDownload={!appMode} />
+        </Section>
       )}
     </div>
   );

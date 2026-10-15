@@ -490,3 +490,94 @@ export async function decideDeviceCode(
 
 /** Where /link sends a signed-in person back to finish a browser sign-in for a desktop app. */
 export const DESKTOP_AUTHORIZE_URL = `${IDENTITY_URL}/desktop/authorize`;
+
+// Profile "Your devices": desktop sessions signed in to this account. No IP on purpose (city only).
+export interface DeviceSession {
+  id: string;
+  deviceName: string;
+  os: string;
+  app: string;
+  createdAt: string;
+  lastSeenAt: string;
+  city: string | null;
+  country: string | null;
+}
+
+const DEVICE_APPS: Record<string, string> = { launcher: 'Gamerplex Launcher', 'omega-3d': 'Omega City' };
+
+export function deviceAppName(app: string): string {
+  return DEVICE_APPS[app] ?? 'Desktop app';
+}
+
+function knownPlace(v: unknown): string | null {
+  return typeof v === 'string' && v.trim() && v.trim().toLowerCase() !== 'unknown' ? v.trim() : null;
+}
+
+/** "City, CC" or "City", or null when the city is missing/unknown. */
+export function deviceLocation(d: Pick<DeviceSession, 'city' | 'country'>): string | null {
+  const city = knownPlace(d.city);
+  if (!city) return null;
+  const country = knownPlace(d.country);
+  return country ? `${city}, ${country}` : city;
+}
+
+/** Copies only the fields we show, so lastIp never reaches UI state. */
+export function toDeviceSession(raw: Record<string, unknown>): DeviceSession {
+  const s = (v: unknown) => (typeof v === 'string' ? v : '');
+  return {
+    id: s(raw.id),
+    deviceName: s(raw.deviceName) || 'Unnamed device',
+    os: s(raw.os),
+    app: s(raw.app),
+    createdAt: s(raw.createdAt),
+    lastSeenAt: s(raw.lastSeenAt),
+    city: knownPlace(raw.city),
+    country: knownPlace(raw.country),
+  };
+}
+
+export async function listDevices(): Promise<DeviceLinkResult<DeviceSession[]>> {
+  try {
+    const r = await fetch(`${IDENTITY_URL}/api/auth/devices`, {
+      credentials: 'include',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!r.ok) return { ok: false, error: deviceError(r.status) };
+    const j = (await r.json()) as { devices?: unknown };
+    if (!Array.isArray(j.devices)) return { ok: false, error: 'failed' };
+    return { ok: true, value: j.devices.map((d) => toDeviceSession(d as Record<string, unknown>)) };
+  } catch {
+    return { ok: false, error: 'offline' };
+  }
+}
+
+async function postDevices(path: string, body?: unknown): Promise<Response> {
+  return fetch(`${IDENTITY_URL}/api/auth/devices/${path}`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body ?? {}),
+    signal: AbortSignal.timeout(10_000),
+  });
+}
+
+export async function revokeDevice(id: string): Promise<DeviceLinkResult<true>> {
+  try {
+    const r = await postDevices('revoke', { id });
+    return r.ok ? { ok: true, value: true } : { ok: false, error: deviceError(r.status) };
+  } catch {
+    return { ok: false, error: 'offline' };
+  }
+}
+
+export async function revokeAllDevices(): Promise<DeviceLinkResult<number>> {
+  try {
+    const r = await postDevices('revoke-all');
+    if (!r.ok) return { ok: false, error: deviceError(r.status) };
+    const j = (await r.json().catch(() => ({}))) as { revoked?: unknown };
+    return { ok: true, value: typeof j.revoked === 'number' ? j.revoked : 0 };
+  } catch {
+    return { ok: false, error: 'offline' };
+  }
+}
