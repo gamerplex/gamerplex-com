@@ -37,6 +37,15 @@ const nextConfig = {
         source: '/.well-known/:path*',
         headers: [{ key: 'Content-Type', value: 'application/json' }],
       },
+      // Device approval + device revoke pages: never framed (clickjacked Approve), never leak ?code= via Referer.
+      ...['/link', '/profile'].map((source) => ({
+        source,
+        headers: [
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+        ],
+      })),
     ];
   },
 };
