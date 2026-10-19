@@ -13,10 +13,14 @@ import EmailLoginModal from "./arcade/EmailLoginModal";
 import { useIdentity } from "../lib/identity/useIdentity";
 import { GLASS_CSS } from "./glass";
 
+// Keep in step with the home page's own nav array in app/page.tsx. "Get app" was in that one
+// and missing here, so /download was reachable from the home page and nowhere else — and its
+// own activeLabel="Get app" matched nothing.
 const DEFAULT_LINKS: NavLink[] = [
   { href: "/#featured", label: "Play" },
   { href: "/docs", label: "Docs" },
   { href: "/#leaderboard", label: "Leaderboard" },
+  { href: "/download", label: "Get app" },
   { href: "/profile", label: "Profile" },
 ];
 
