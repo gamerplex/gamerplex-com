@@ -24,7 +24,7 @@ interface Pack {
   base: Array<{ id: string; type: string }>;
   promo: { active: boolean; until: string; items: Array<{ id: string; type: string }> };
   credits: number;
-  worth: { credits: number; promoUsd: number };
+  worth: { usd: number; promoUsd: number };
 }
 
 interface Intent {
@@ -125,7 +125,13 @@ export default function StarterPackOffer({
       </ul>
 
       <div className="fcp-worth">
-        {pack.worth.credits.toLocaleString()} Credits of power-ups
+        {/*
+          USD, not Credits. "3,300 Credits of power-ups" next to a $2 price published an
+          exchange rate (300 Credits = $1) that exists nowhere else — Credits cannot be bought
+          or cashed out (R7), so this line was its only source. The items have real USD prices,
+          so say those: it is a stronger anchor and invents nothing.
+        */}
+        ${pack.worth.usd.toFixed(2)} of power-ups
         {pack.worth.promoUsd > 0 && <> + the ${pack.worth.promoUsd.toFixed(2)} site theme</>}
       </div>
 
