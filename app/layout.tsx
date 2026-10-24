@@ -4,7 +4,6 @@ import ReferralCapture from "../components/arcade/ReferralCapture";
 import PostHogProvider from "../components/PostHogProvider";
 import TraceProbe from "../components/TraceProbe";
 import WalletBoot from "../components/WalletBoot";
-import AppBanner from "../components/AppBanner";
 import BackendStatusBanner from "../components/BackendStatusBanner";
 import ThemeApplier from "../components/ThemeApplier";
 
@@ -90,7 +89,15 @@ export default function RootLayout({
         <BackendStatusBanner />
         <TraceProbe />
         <main id="content" tabIndex={-1}>{children}</main>
-        <AppBanner />
+        {/*
+          AppBanner (mobile-web install prompt → /download) REMOVED 2026-10-24.
+          It existed because the web could not sign people in: email delivery was blocked by an
+          unverified Emailit workspace, so the APK was the working door. Emailit validated the
+          gamerplex.com workspace on 2026-10-24 and a live send now returns
+          verificationEmailSent: true — so the web signs people in, and an install prompt on the
+          primary path is pure friction for a site whose pitch is "play in your browser".
+          /download still exists and is still linked from the nav and the home page.
+        */}
         <script
           dangerouslySetInnerHTML={{
             __html: `if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{})}`,
