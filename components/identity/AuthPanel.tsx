@@ -92,7 +92,9 @@ export default function AuthPanel({
           <button type="button" onClick={onEmail} disabled={busy} style={secondary} data-testid="signin-email">
             {busy ? "Working…" : "Continue with email"}
           </button>
-          <p style={note}>Free · 6-digit code · no wallet needed</p>
+          {/* Don't name the mechanism here: web gets a magic link, the native shell gets a
+              6-digit code, and this panel cannot tell which. The modal says which, correctly. */}
+          <p style={note}>Free · no wallet needed</p>
         </>
       )}
 
