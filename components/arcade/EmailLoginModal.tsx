@@ -27,9 +27,9 @@ export default function EmailLoginModal({
   title?: string;
   subtitle?: string;
   /**
-   * Offer the email step. OFF by default: email cannot currently be delivered, so the
-   * front door must not send anyone down it. Profile's "Add your email" sets it —
-   * there it is a RECOVERY address someone deliberately attaches, not a way in.
+   * Offer the email step. ON by default (see the default above): delivery was proven
+   * end to end on 2026-10-25, four for four, landing in the inbox in ~5s. Profile's
+   * "Add your email" also sets it, where it is a RECOVERY address rather than a way in.
    */
   allowEmail?: boolean;
 }) {
@@ -86,9 +86,14 @@ export default function EmailLoginModal({
     // "check your email" sends someone to wait for a mail that will never come.
     // Absent (older identity-service) is treated as sent, so this never invents
     // a failure. Explicit false is a real delivery failure.
-    const delivered = native
+    // A resend COOLDOWN is not a delivery failure: the first mail is already on its way.
+    // Reporting "we couldn't send that" to someone who just asked twice tells them a
+    // working signup is broken, and "try again shortly" throttles again — a loop where
+    // the product looks dead while behaving correctly. Observed 2026-10-25.
+    const throttled = (res as { throttled?: boolean }).throttled === true;
+    const delivered = throttled || (native
       ? (res as { sent?: boolean }).sent !== false
-      : (res as { verificationEmailSent?: boolean }).verificationEmailSent !== false;
+      : (res as { verificationEmailSent?: boolean }).verificationEmailSent !== false);
     if (res.ok && !delivered) {
       setState("idle");
       setErr("We couldn't send that email right now. It's us, not you — try again shortly.");
