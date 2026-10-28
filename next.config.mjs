@@ -46,6 +46,15 @@ const nextConfig = {
         source: '/.well-known/:path*',
         headers: [{ key: 'Content-Type', value: 'application/json' }],
       },
+      {
+        // Signed-in account page: never framed (a clickjacked wallet link or rename), never leaks a Referer.
+        source: '/profile',
+        headers: [
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
+        ],
+      },
     ];
   },
 };

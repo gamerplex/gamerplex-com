@@ -21,3 +21,13 @@ test('profile renders with a connected wallet (no hydration mismatch)', async ({
   expect(body.trim().length).toBeGreaterThan(40);
   expect(errors, `/profile threw page errors: ${errors.join(' | ')}`).toHaveLength(0);
 });
+
+// A clickjacked Approve/rename on the account page, and ?code= leaking out via Referer.
+test('/profile cannot be framed and sends no Referer', async ({ request }) => {
+  const res = await request.get('/profile');
+  expect(res.status()).toBe(200);
+  const h = res.headers();
+  expect(h['x-frame-options']).toBe('DENY');
+  expect(h['content-security-policy']).toContain("frame-ancestors 'none'");
+  expect(h['referrer-policy']).toBe('no-referrer');
+});
