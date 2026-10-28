@@ -23,7 +23,6 @@ interface Pack {
   items: Array<{ id: string; type: string }>;
   base: Array<{ id: string; type: string }>;
   promo: { active: boolean; until: string; items: Array<{ id: string; type: string }> };
-  credits: number;
   worth: { usd: number; promoUsd: number };
 }
 
@@ -116,12 +115,6 @@ export default function StarterPackOffer({
             </span>
           </li>
         )}
-        <li>
-          <span className="fcp-tick" aria-hidden="true">
-            ✓
-          </span>
-          {pack.credits} Credits
-        </li>
       </ul>
 
       <div className="fcp-worth">

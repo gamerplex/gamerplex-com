@@ -30,8 +30,7 @@ interface Pack {
   items: Array<{ id: string; type: string }>;
   base: Array<{ id: string; type: string }>;
   promo: { active: boolean; until: string; items: Array<{ id: string; type: string }> };
-  credits: number;
-  worth: { credits: number; promoUsd: number };
+  worth: { usd: number; promoUsd: number };
 }
 
 export async function GET() {

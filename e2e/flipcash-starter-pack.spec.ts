@@ -39,8 +39,7 @@ function intent(over: Record<string, unknown> = {}) {
         { id: 'surge', type: 'power' },
       ],
       promo: { active: true, until: daysOut(29), items: [{ id: 'theme-neon-grid', type: 'cosmetic' }] },
-      credits: 300,
-      worth: { credits: 3300, promoUsd: 1.5 },
+      worth: { usd: 11, promoUsd: 1.5 },
     },
     ...over,
   };
@@ -73,10 +72,11 @@ test.describe('Starter Pack offer', () => {
     await expect(offer).toContainText('5 × Continues');
     await expect(offer).toContainText('3 × Instant Retry');
     await expect(offer).toContainText('Score Surge');
-    await expect(offer).toContainText('300 Credits');
     // The anchor is arithmetic on real prices, not an invented was-price.
-    await expect(offer).toContainText('3,300 Credits of power-ups');
+    await expect(offer).toContainText('$11.00 of power-ups');
     await expect(offer).toContainText('$1.50 site theme');
+    // Credits are earned, never purchased, so the paid pack advertises none.
+    await expect(offer).not.toContainText('Credits');
   });
 
   // The URL is the whole payment. A handle in that path fails inside Flipcash's
@@ -133,7 +133,7 @@ test.describe('Starter Pack offer', () => {
       const body = intent();
       body.pack.promo = { active: false, until: new Date(Date.now() - 86_400_000).toISOString(), items: [] };
       body.pack.items = body.pack.base;
-      body.pack.worth = { credits: 3300, promoUsd: 0 };
+      body.pack.worth = { usd: 11, promoUsd: 0 };
       await mockInventory(page);
       await mockIntent(page, body);
       await page.goto('/shop');
