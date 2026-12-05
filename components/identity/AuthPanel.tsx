@@ -28,9 +28,8 @@
 // for them it is a payment that does. Returning people are the ones for whom a
 // message is enough, and they are also the ones who already have a link to paste.
 //
-//   1. Open the chat        — the step that produces a link
-//   2. Paste the link       — revealed, for someone coming back with one
-//   3. Email                — kept, demoted; it cannot be delivered right now
+// Order (Johnny 2026-12-05): email first and free, wallet only if installed, Flipcash last;
+// new players don't know Flipcash, and a $2 line right after "free" made them quit.
 
 import { useEffect, useState } from "react";
 
@@ -67,36 +66,26 @@ export default function AuthPanel({
         One account. Pick whichever you already have.
       </p>
 
-      {/* 1. FLIPCASH. First because it is the only one that works for someone with no
-             wallet and no working inbox, and it carries the Starter Pack. It is not
-             free: Flipcash charges an unwaivable init fee on the first DM. */}
-      {payUrl === null ? (
-        <span style={{ ...primary, opacity: 0.55, pointerEvents: "none" }} aria-busy="true">Loading…</span>
-      ) : payUrl ? (
-        <a href={payUrl} style={primary} data-testid="signin-flipcash">Continue with Flipcash</a>
-      ) : (
-        <span style={{ ...primary, background: "#2a2440", color: "#9a92b5" }}>
-          Flipcash is unavailable right now
-        </span>
-      )}
-      <p style={note}>$2 first time (Starter Pack) · free after · link comes back in chat</p>
-
-      {/* 2. WALLET. Free and instant, but only if they have one. */}
-      <WalletSignInButton onDone={onDone} />
-
-      {/* 3. EMAIL. The most familiar door and the only one needing nothing at all.
-             If a send fails the modal says so plainly rather than showing "check your
-             inbox" for mail that never left. */}
+      {/* 1. EMAIL. Free and familiar; first so "free" on the page is never followed by a price. */}
       {onEmail && (
         <>
-          <button type="button" onClick={onEmail} disabled={busy} style={secondary} data-testid="signin-email">
-            {busy ? "Working…" : "Continue with email"}
+          <button type="button" onClick={onEmail} disabled={busy} style={primaryBtn} data-testid="signin-email">
+            {busy ? "Working…" : "Continue with email · free"}
           </button>
-          {/* Don't name the mechanism here: web gets a magic link, the native shell gets a
-              6-digit code, and this panel cannot tell which. The modal says which, correctly. */}
-          <p style={note}>Free · no wallet needed</p>
+          <p style={note}>No wallet or app needed</p>
         </>
       )}
+
+      {/* 2. WALLET. Shown only when one is installed; renders nothing otherwise. */}
+      <WalletSignInButton onDone={onDone} />
+
+      {/* 3. FLIPCASH. Last: it needs the Flipcash app and costs $2 the first time. */}
+      {payUrl === null ? (
+        <span style={{ ...secondary, ...center, opacity: 0.55, pointerEvents: "none", marginTop: 12 }} aria-busy="true">Loading…</span>
+      ) : payUrl ? (
+        <a href={payUrl} style={{ ...secondary, ...center, marginTop: 12 }} data-testid="signin-flipcash">Continue with Flipcash</a>
+      ) : null}
+      {payUrl ? <p style={note}>Needs the Flipcash app · $2 first time (Starter Pack) · free after</p> : null}
 
       {/* The exact confusion a real user hit: they bought $GAME and could not get in. */}
       <p style={{ ...note, marginTop: 12 }}>
@@ -129,6 +118,8 @@ const linkish: React.CSSProperties = {
   color: "#cabfff", fontSize: 13, fontWeight: 600, cursor: "pointer", textAlign: "center",
   textDecoration: "underline", textUnderlineOffset: 3,
 };
+const primaryBtn: React.CSSProperties = { ...primary, width: "100%", border: "none", cursor: "pointer", lineHeight: "normal" };
+const center: React.CSSProperties = { display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", boxSizing: "border-box" };
 const secondary: React.CSSProperties = {
   width: "100%", height: 48, borderRadius: 12, border: "1px solid #3a3357",
   background: "transparent", color: "#cabfff", fontSize: 14.5, fontWeight: 700, cursor: "pointer",

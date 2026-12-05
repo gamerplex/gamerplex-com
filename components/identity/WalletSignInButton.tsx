@@ -96,7 +96,7 @@ export default function WalletSignInButton({ onDone }: { onDone?: () => void }) 
     setErr(
       r.error === "timeout" ? "Your wallet did not come back. Try again."
         : r.error?.startsWith("connect_") ? "Your wallet did not connect. Open it, then try again."
-        : r.pubkey ? "Wallet connected, but this app version cannot finish sign-in. Update Gamerplex, or use Flipcash or email below."
+        : r.pubkey ? "Wallet connected, but this app version cannot finish sign-in. Update Gamerplex, or use email above."
         : "That didn't go through. Try again.",
     );
   }, [onDone]);
@@ -140,21 +140,9 @@ export default function WalletSignInButton({ onDone }: { onDone?: () => void }) 
 
   const native = hasNativeWalletBridge();
 
-  // Nothing installed — on a phone browser this is the common case. Say so instead of
-  // opening a picker with no entries in it. In the shell there is never an injected
-  // wallet and never needs to be, so this check does not apply there.
+  // Nothing installed: show nothing rather than a "Get Phantom" dead end (Johnny 2026-12-05).
   const haveWallet = wallets.some((w) => w.readyState === "Installed" || w.readyState === "Loadable");
-  if (!native && !haveWallet) {
-    return (
-      <p style={{ margin: "12px 2px 0", fontSize: 12, lineHeight: 1.5, color: "#8a80b0" }}>
-        No Solana wallet found in this browser.{" "}
-        <a href="https://phantom.app/download" target="_blank" rel="noreferrer" style={{ color: "#8ad" }}>
-          Get Phantom
-        </a>{" "}
-        to sign in free with a wallet.
-      </p>
-    );
-  }
+  if (!native && !haveWallet) return null;
 
   return (
     <>
