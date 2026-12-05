@@ -244,6 +244,14 @@ export default function StreamView() {
             </p>
           </div>
           <div style={S.card}>
+            <b style={S.cardT}>Want this for your community?</b>
+            <p style={{ ...S.note, marginTop: 0 }}>
+              We can run a stream page like this for your Flipcash community, with your own chat link.
+              Pay in USDC, or in $GAME for 20% less.
+            </p>
+            <a href="https://t.me/gamerplex_com" target="_blank" rel="noopener noreferrer" style={{ ...S.link, marginTop: 10 }} data-testid="stream-community-contact">Ask us on Telegram ↗</a>
+          </div>
+          <div style={S.card}>
             <b style={S.cardT}>Latest effects</b>
             {feed.length === 0 ? <p style={S.note}>Nothing yet. Send in a rival snake.</p> : feed.map((f) => <div key={f.id} style={S.feed}>{f.text}</div>)}
           </div>
