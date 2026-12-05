@@ -153,12 +153,11 @@ function draw(ctx: CanvasRenderingContext2D, w: World, now: number) {
   }
 }
 
-export default function StreamView() {
+export default function StreamView({ chatUrl, qr }: { chatUrl: string; qr: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const world = useRef<World | null>(null);
   const [hud, setHud] = useState({ score: 0, best: 0, crashes: 0 });
   const [feed, setFeed] = useState<{ id: number; text: string }[]>([]);
-  const [pay, setPay] = useState<{ payUrl: string; qr: string } | null>(null);
 
   useEffect(() => {
     const w: World = { ...freshSnake(), rivals: [], foods: [], walls: [], score: 0, best: 0, crashes: 0, speedUntil: 0, flipUntil: 0, deadUntil: 0, acc: 0 };
@@ -184,11 +183,6 @@ export default function StreamView() {
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  useEffect(() => {
-    let live = true;
-    fetch("/api/flipcash/intent").then((r) => (r.ok ? r.json() : null)).then((j) => { if (live && j?.payUrl && j?.qr) setPay(j); }).catch(() => {});
-    return () => { live = false; };
-  }, []);
 
   const fire = (e: (typeof EFFECTS)[number]) => {
     const w = world.current;
@@ -229,17 +223,11 @@ export default function StreamView() {
         <aside style={S.side}>
           <div style={S.card}>
             <b style={S.cardT}>Join on Flipcash</b>
-            {pay ? (
-              <>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={pay.qr} alt="QR code to the Gamerplex chat on Flipcash" style={S.qr} />
-                <a href={pay.payUrl} target="_blank" rel="noopener noreferrer" style={S.link} data-testid="stream-flipcash-link">Open in Flipcash ↗</a>
-              </>
-            ) : (
-              <p style={S.note}>Flipcash link unavailable right now.</p>
-            )}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={qr} alt="QR code to the Gamerplex stream chat on Flipcash" style={S.qr} />
+            <a href={chatUrl} target="_blank" rel="noopener noreferrer" style={S.link} data-testid="stream-flipcash-link">Open in Flipcash ↗</a>
             <p style={S.note}>
-              Scan with the Flipcash app to open the Gamerplex chat, where you can tip in $GAME.
+              Scan with the Flipcash app to join the stream chat. You need $0.01 of $GAME to join.
               <br /><b>Tips do not trigger effects yet.</b> That switches on later in the beta; until then the buttons are free.
             </p>
           </div>
