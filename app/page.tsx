@@ -44,7 +44,7 @@ export default function Home() {
             ]}
             right={
               isSignedIn ? (
-                <Link href="/profile" className="gl-user">👤 {user?.handle || user?.email?.split("@")[0] || "you"}</Link>
+                <Link href="/profile" className="gl-user" data-testid="nav-user">👤 {user?.handle || user?.email?.split("@")[0] || "you"}</Link>
               ) : (
                 <button onClick={() => setShowLogin(true)} className="gl-signin">Sign in</button>
               )

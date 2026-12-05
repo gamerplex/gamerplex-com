@@ -6,7 +6,14 @@ import { usePathname } from "next/navigation";
 
 import { logUsage } from "../lib/analytics";
 
-const mask = (s: string) => s.replace(/[^\s@]+@[^\s@]+/g, "[email]").slice(0, 200);
+const mask = (s: string) =>
+  s
+    .replace(/[^\s@]+@[^\s@]+/g, "[email]")
+    .replace(/@[\w.-]+/g, "@[name]")
+    .replace(/[1-9A-HJ-NP-Za-km-z]{32,}/g, "[addr]")
+    .replace(/(0x)?[0-9a-fA-F]{16,}/g, "[hex]")
+    .replace(/\b\w{3,8}(…|\.\.\.)\w{3,8}\b/g, "[addr]")
+    .slice(0, 200);
 
 // A stable name for a control: its test id or label; visible text only for buttons and links.
 function nameOf(el: Element): string | null {
