@@ -6,6 +6,7 @@ import TraceProbe from "../components/TraceProbe";
 import WalletBoot from "../components/WalletBoot";
 import BackendStatusBanner from "../components/BackendStatusBanner";
 import ThemeApplier from "../components/ThemeApplier";
+import UsageLog from "../components/UsageLog";
 
 export const metadata: Metadata = {
   title: "GAMERPLEX | The Gaming Protocol",
@@ -88,6 +89,7 @@ export default function RootLayout({
             their account is gone and tries to buy it back. */}
         <BackendStatusBanner />
         <TraceProbe />
+        <UsageLog />
         <main id="content" tabIndex={-1}>{children}</main>
         {/*
           AppBanner (mobile-web install prompt → /download) REMOVED 2026-10-24.

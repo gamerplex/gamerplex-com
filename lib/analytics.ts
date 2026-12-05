@@ -123,6 +123,38 @@ export function track(event: string, properties?: Record<string, unknown>) {
   }
 }
 
+// Usage log: page views, taps on named controls, errors and load time, so every surface can be
+// read daily. Separate from track(): no allowlist, but capped per page load so a loop cannot flood
+// the table, and never any typed text, wallet or email (addresses in error text are masked).
+const USAGE_CAP = 150;
+let usageSent = 0;
+
+export function logUsage(event: "page_view" | "ui_tap" | "ui_error" | "page_load", props: Record<string, unknown> = {}) {
+  if (typeof window === "undefined" || usageSent >= USAGE_CAP) return;
+  usageSent += 1;
+  const m = window.location.pathname.match(/^\/play\/([a-z0-9-]+)/);
+  try {
+    void fetch(`${IDENTITY_URL}/api/v1/analytics/event`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      keepalive: true,
+      body: JSON.stringify({
+        event,
+        game: m ? m[1] : undefined,
+        app: "gamerplex",
+        surface: "gamerplex-web",
+        distinctId: anonId(),
+        // Automated browsers (our own checks, crawlers that run scripts) are kept out of the numbers.
+        testTraffic: navigator.webdriver === true,
+        // src = the tag on a shared link (?src=x-short-12), so a post's clicks can be counted.
+        props: { ...props, path: window.location.pathname, src: new URLSearchParams(window.location.search).get("src") ?? undefined },
+      }),
+    }).catch(() => {});
+  } catch {
+    // Logging must never break the page.
+  }
+}
+
 // Kept as a no-op: call sites still reference it, and wallet-level identity is
 // deliberately NOT collected by the replacement (no per-user analytics profile).
 export function identifyWallet(_walletAddress: string | null | undefined) {}
