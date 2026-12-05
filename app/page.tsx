@@ -61,6 +61,9 @@ export default function Home() {
               : "Free games in your browser. Tap one to play."}
           </p>
           <LiveTicker />
+          <div style={{ marginTop: 12 }}>
+            <Link href="/stream/cyber-snake" className="gl-sc-link" style={{ margin: 0 }} data-testid="home-stream-link">🐍 New: Cyber Snake Stream (Beta) →</Link>
+          </div>
         </section>
 
         {/* streak strip — OUTSIDE .gl-hero-grid so it shows on web, PWA, and the
