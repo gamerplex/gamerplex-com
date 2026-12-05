@@ -1,15 +1,14 @@
 "use client";
 
 // Cyber Snake Stream (Beta): a scripted bot plays, viewers throw effects at it.
-// This page is the stream scene: it runs anywhere, and is what gets captured when we broadcast.
-// Effects fire from the buttons today. Flipcash tips will fire them once the payment watcher runs.
+// Every browser runs the same game from a shared clock; effects come from one list on the resolver, so all viewers see the same thing.
+// Effects fire from the buttons today. Flipcash tips will add to the same list once the payment watcher runs.
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { advance, newWorld, roundAt, tickAt, sortEffects, W, H, LEAD_TICKS, type Effect, type Stamped, type World } from "../../../lib/stream/snake-sim";
 
-const W = 30, H = 18, CELL = 24;
-type P = { x: number; y: number };
-type Effect = "fruit" | "bowl" | "wall" | "speed" | "flip" | "rival";
+const CELL = 24;
 // `later` is the planned tip size once Flipcash tips trigger effects; everything is free in beta.
 const EFFECTS: { id: Effect; icon: string; label: string; what: string; later: string }[] = [
   { id: "fruit", icon: "🍒", label: "Fruit", what: "One snack appears", later: "$0.01" },
@@ -19,114 +18,9 @@ const EFFECTS: { id: Effect; icon: string; label: string; what: string; later: s
   { id: "flip", icon: "🔄", label: "Flip controls", what: "The bot steers badly for 5 seconds", later: "$0.25" },
   { id: "rival", icon: "🐍", label: "Rival snake", what: "Another snake joins and fights for the food (up to 3)", later: "$1.00" },
 ];
-const RIVAL_COLORS = ["#b388ff", "#ff9f43", "#4cc9f0"];
-const DIRS: P[] = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
-const key = (p: P) => p.y * W + p.x;
-const inside = (p: P) => p.x >= 0 && p.y >= 0 && p.x < W && p.y < H;
+const API = `${process.env.NEXT_PUBLIC_RESOLVER_URL || "https://resolver.gamerplex.com"}/stream/cyber-snake`;
 
-type Rival = { body: P[]; dir: P; color: string };
-type World = {
-  snake: P[]; dir: P; rivals: Rival[]; foods: P[]; walls: { p: P; until: number }[];
-  score: number; best: number; crashes: number;
-  speedUntil: number; flipUntil: number; deadUntil: number; acc: number;
-};
-
-function freshSnake(): Pick<World, "snake" | "dir"> {
-  const y = Math.floor(H / 2);
-  return { snake: [{ x: 6, y }, { x: 5, y }, { x: 4, y }], dir: { x: 1, y: 0 } };
-}
-
-function freeCell(w: World): P {
-  const taken = new Set([...w.snake, ...w.rivals.flatMap((r) => r.body), ...w.foods, ...w.walls.map((x) => x.p)].map(key));
-  for (let i = 0; i < 400; i++) {
-    const p = { x: Math.floor(Math.random() * W), y: Math.floor(Math.random() * H) };
-    if (!taken.has(key(p))) return p;
-  }
-  return { x: 0, y: 0 };
-}
-
-// Shortest safe first step toward any food; null when boxed in.
-function plan(w: World, head: P, blocked: Set<number>): P | null {
-  const food = new Set(w.foods.map(key));
-  const seen = new Set<number>([key(head)]);
-  const queue: { p: P; first: P }[] = [];
-  for (const d of DIRS) {
-    const p = { x: head.x + d.x, y: head.y + d.y };
-    if (inside(p) && !blocked.has(key(p))) { queue.push({ p, first: d }); seen.add(key(p)); }
-  }
-  const fallback = queue[0]?.first ?? null;
-  for (let i = 0; i < queue.length; i++) {
-    const { p, first } = queue[i];
-    if (food.has(key(p))) return first;
-    for (const d of DIRS) {
-      const n = { x: p.x + d.x, y: p.y + d.y };
-      if (inside(n) && !blocked.has(key(n)) && !seen.has(key(n))) { seen.add(key(n)); queue.push({ p: n, first }); }
-    }
-  }
-  return fallback;
-}
-
-function eat(w: World, head: P): boolean {
-  const at = w.foods.findIndex((f) => f.x === head.x && f.y === head.y);
-  if (at < 0) return false;
-  w.foods.splice(at, 1);
-  if (w.foods.length === 0) w.foods.push(freeCell(w));
-  return true;
-}
-
-function step(w: World, now: number) {
-  const solid = () => new Set([...w.snake.slice(0, -1), ...w.rivals.flatMap((r) => r.body), ...w.walls.map((x) => x.p)].map(key));
-  const blocked = solid();
-  let d: P | null = plan(w, w.snake[0], blocked);
-  if (now < w.flipUntil && Math.random() < 0.55) d = DIRS[Math.floor(Math.random() * 4)]; // confused
-  if (!d) d = w.dir;
-  const head = { x: w.snake[0].x + d.x, y: w.snake[0].y + d.y };
-  if (!inside(head) || blocked.has(key(head))) {
-    w.crashes += 1;
-    w.best = Math.max(w.best, w.score);
-    w.deadUntil = now + 1600;
-    return;
-  }
-  w.dir = d;
-  w.snake.unshift(head);
-  if (eat(w, head)) w.score += 10; else w.snake.pop();
-
-  // Rivals play by the same rules; one that crashes just leaves.
-  w.rivals = w.rivals.filter((r) => {
-    const others = new Set([...w.snake, ...w.rivals.filter((o) => o !== r).flatMap((o) => o.body), ...r.body.slice(0, -1), ...w.walls.map((x) => x.p)].map(key));
-    const rd = plan(w, r.body[0], others) ?? r.dir;
-    const rh = { x: r.body[0].x + rd.x, y: r.body[0].y + rd.y };
-    if (!inside(rh) || others.has(key(rh))) return false;
-    r.dir = rd;
-    r.body.unshift(rh);
-    if (!eat(w, rh)) r.body.pop();
-    return true;
-  });
-}
-
-function apply(w: World, e: Effect, now: number) {
-  if (e === "speed") w.speedUntil = now + 6000;
-  if (e === "flip") w.flipUntil = now + 5000;
-  if (e === "fruit") w.foods.push(freeCell(w));
-  if (e === "bowl") for (let i = 0; i < 8; i++) w.foods.push(freeCell(w));
-  if (e === "rival" && w.rivals.length < 3) {
-    const start = freeCell(w);
-    w.rivals.push({ body: [start], dir: { x: 1, y: 0 }, color: RIVAL_COLORS[w.rivals.length % RIVAL_COLORS.length] });
-  }
-  if (e === "wall") {
-    // Three cells ahead, five wide, across the snake's path.
-    const h = w.snake[0], side = { x: w.dir.y, y: w.dir.x };
-    const body = new Set([...w.snake, ...w.rivals.flatMap((r) => r.body)].map(key));
-    for (let i = -2; i <= 2; i++) {
-      const p = { x: h.x + w.dir.x * 3 + side.x * i, y: h.y + w.dir.y * 3 + side.y * i };
-      if (inside(p) && !body.has(key(p))) w.walls.push({ p, until: now + 12000 });
-    }
-    w.foods = w.foods.filter((f) => !w.walls.some((x) => x.p.x === f.x && x.p.y === f.y));
-    if (w.foods.length === 0) w.foods.push(freeCell(w));
-  }
-}
-
-function draw(ctx: CanvasRenderingContext2D, w: World, now: number) {
+function draw(ctx: CanvasRenderingContext2D, w: World) {
   ctx.fillStyle = "#07040f";
   ctx.fillRect(0, 0, W * CELL, H * CELL);
   ctx.strokeStyle = "rgba(153,69,255,0.10)";
@@ -141,9 +35,9 @@ function draw(ctx: CanvasRenderingContext2D, w: World, now: number) {
     ctx.fillStyle = r.color;
     for (const s of r.body) ctx.fillRect(s.x * CELL + 3, s.y * CELL + 3, CELL - 6, CELL - 6);
   }
-  const dead = now < w.deadUntil;
+  const dead = w.deadUntil > 0;
   w.snake.forEach((s, i) => {
-    ctx.fillStyle = dead ? "#ff5a6a" : i === 0 ? "#14F195" : now < w.flipUntil ? "#ffd166" : "#0fbf78";
+    ctx.fillStyle = dead ? "#ff5a6a" : i === 0 ? "#14F195" : w.tick < w.flipUntil ? "#ffd166" : "#0fbf78";
     ctx.fillRect(s.x * CELL + 2, s.y * CELL + 2, CELL - 4, CELL - 4);
   });
   if (dead) {
@@ -155,40 +49,86 @@ function draw(ctx: CanvasRenderingContext2D, w: World, now: number) {
 
 export default function StreamView({ chatUrl, qr }: { chatUrl: string; qr: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const world = useRef<World | null>(null);
+  const st = useRef({ offset: 0, rtt: Infinity, round: -1, w: null as World | null, fx: [] as Stamped[], after: 0, rebuild: false, mine: new Set<number>(), local: 0 });
   const [hud, setHud] = useState({ score: 0, best: 0, crashes: 0 });
   const [feed, setFeed] = useState<{ id: number; text: string }[]>([]);
+  // null until the first answer; false means the shared list is unreachable and effects stay on this screen.
+  const [shared, setShared] = useState<boolean | null>(null);
+
+  // Add effects for the current round; one that is already in the past forces a replay from the round's start.
+  const add = (list: Stamped[], round: number) => {
+    const s = st.current;
+    if (round !== s.round) return;
+    const fresh = list.filter((e) => !s.fx.some((x) => x.seq === e.seq));
+    if (fresh.length === 0) return;
+    s.fx = [...s.fx, ...fresh].sort(sortEffects);
+    if (s.w && fresh.some((e) => e.tick <= s.w!.tick)) s.rebuild = true;
+    const lines = fresh.map((e) => {
+      const d = EFFECTS.find((x) => x.id === e.effect);
+      return { id: e.seq, text: `${d?.icon ?? ""} ${s.mine.has(e.seq) ? "You" : "A viewer"}: ${d?.label.toLowerCase() ?? e.effect}` };
+    });
+    setFeed((f) => [...lines.reverse(), ...f].slice(0, 5));
+  };
 
   useEffect(() => {
-    const w: World = { ...freshSnake(), rivals: [], foods: [], walls: [], score: 0, best: 0, crashes: 0, speedUntil: 0, flipUntil: 0, deadUntil: 0, acc: 0 };
-    w.foods.push(freeCell(w));
-    world.current = w;
+    const s = st.current;
     const ctx = canvas.current?.getContext("2d");
-    let raf = 0, last = performance.now(), shown = "";
-    const loop = (now: number) => {
-      const dt = Math.min(200, now - last); last = now;
-      w.walls = w.walls.filter((x) => x.until > now);
-      if (w.deadUntil && now >= w.deadUntil) { Object.assign(w, freshSnake(), { score: 0, deadUntil: 0, speedUntil: 0, flipUntil: 0, walls: [], rivals: [] }); }
-      if (now >= w.deadUntil) {
-        w.acc += dt;
-        const every = now < w.speedUntil ? 50 : 105;
-        while (w.acc >= every && now >= w.deadUntil) { w.acc -= every; step(w, now); }
-      }
-      if (ctx) draw(ctx, w, now);
-      const s = `${w.score}|${w.best}|${w.crashes}`;
-      if (s !== shown) { shown = s; setHud({ score: w.score, best: w.best, crashes: w.crashes }); }
+    let raf = 0, shown = "";
+    const loop = () => {
+      const now = Date.now() + s.offset, r = roundAt(now);
+      if (r !== s.round) { s.round = r; s.fx = []; s.w = null; }
+      if (!s.w || s.rebuild) { s.w = newWorld(r); s.rebuild = false; }
+      advance(s.w, s.fx, tickAt(now));
+      if (ctx) draw(ctx, s.w);
+      const h = `${s.w.score}|${s.w.best}|${s.w.crashes}`;
+      if (h !== shown) { shown = h; setHud({ score: s.w.score, best: s.w.best, crashes: s.w.crashes }); }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+
+    let live = true, timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      let ok = false;
+      try {
+        const t0 = Date.now();
+        const r = await fetch(`${API}?after=${s.after}`, { cache: "no-store" });
+        if (r.ok) {
+          const j = (await r.json()) as { now: number; round: number; effects: Stamped[] };
+          const t1 = Date.now();
+          // Keep the clock reading from the fastest answer; it is the most accurate.
+          if (t1 - t0 < s.rtt) { s.rtt = t1 - t0; s.offset = j.now + (t1 - t0) / 2 - t1; }
+          for (const e of j.effects) s.after = Math.max(s.after, e.seq);
+          add(j.effects, j.round);
+          ok = true;
+        }
+      } catch { /* unreachable: fall back to this screen only */ }
+      if (!live) return;
+      setShared(ok);
+      timer = setTimeout(poll, ok ? 500 : 15000);
+    };
+    poll();
+    return () => { live = false; clearTimeout(timer); cancelAnimationFrame(raf); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-
-  const fire = (e: (typeof EFFECTS)[number]) => {
-    const w = world.current;
-    if (!w || performance.now() < w.deadUntil) return;
-    apply(w, e.id, performance.now());
-    setFeed((f) => [{ id: Date.now(), text: `${e.icon} You: ${e.label.toLowerCase()}` }, ...f].slice(0, 5));
+  const fire = async (e: (typeof EFFECTS)[number]) => {
+    const s = st.current;
+    if (!s.w) return;
+    if (shared) {
+      try {
+        const r = await fetch(`${API}/effect`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ effect: e.id }) });
+        if (r.status === 429) { setFeed((f) => [{ id: -Date.now(), text: "⏳ One effect a second, try again" }, ...f].slice(0, 5)); return; }
+        if (r.ok) {
+          const j = (await r.json()) as Stamped & { round: number };
+          s.mine.add(j.seq);
+          add([{ seq: j.seq, tick: j.tick, effect: j.effect }], j.round);
+          return;
+        }
+      } catch { /* fall through to this screen only */ }
+    }
+    const seq = -(++s.local);
+    s.mine.add(seq);
+    add([{ seq, tick: s.w.tick + LEAD_TICKS, effect: e.id }], s.round);
   };
 
   return (
@@ -217,7 +157,10 @@ export default function StreamView({ chatUrl, qr }: { chatUrl: string; qr: strin
               </button>
             ))}
           </div>
-          <p style={S.note}>Everything is free while in beta. "Later" is the planned tip size in $GAME once Flipcash tips trigger effects.</p>
+          <p style={S.note} data-testid="stream-mode">
+            {shared === false ? "Effects show on your screen only right now. " : "Everyone watching sees the same game, and your effects. A new round starts every 5 minutes. "}
+            Everything is free while in beta. "Later" is the planned tip size in $GAME once Flipcash tips trigger effects.
+          </p>
         </div>
 
         <aside style={S.side}>
