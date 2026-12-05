@@ -39,6 +39,9 @@ export function SiteNav({ links, right }: Props) {
         {right}
       </nav>
 
+      {/* Phone: sign-in (or your name) stays visible beside the menu button, not inside the drawer. */}
+      {right && <span className="site-nav-right-mobile">{right}</span>}
+
       {/* Mobile trigger — shown only on narrow screens. */}
       <button
         type="button"
@@ -66,7 +69,6 @@ export function SiteNav({ links, right }: Props) {
             <LinkItem key={l.href} link={l} block />
           ))}
           <div style={{ padding: "10px 14px" }}><SocialIcons size={20} gap={16} /></div>
-          {right && <div className="site-nav-drawer-right">{right}</div>}
         </div>
       )}
 
@@ -127,7 +129,8 @@ export function SiteNav({ links, right }: Props) {
         /* Desktop ≥ 700px: show row, hide hamburger + drawer. */
         @media (min-width: 701px) {
           .site-nav-hamburger,
-          .site-nav-drawer {
+          .site-nav-drawer,
+          .site-nav-right-mobile {
             display: none !important;
           }
         }
@@ -138,6 +141,13 @@ export function SiteNav({ links, right }: Props) {
           }
           .site-nav-hamburger {
             display: flex;
+          }
+          .site-nav-right-mobile {
+            margin-left: auto;
+            margin-right: 8px;
+            max-width: 46vw;
+            overflow: hidden;
+            white-space: nowrap;
           }
         }
       `}</style>
