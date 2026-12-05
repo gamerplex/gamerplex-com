@@ -6,7 +6,6 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { SiteNav } from "../components/SiteNav";
 import CommunityLinks from "../components/CommunityLinks";
 import EmailLoginModal from "../components/arcade/EmailLoginModal";
@@ -24,27 +23,24 @@ import { GLASS_CSS } from "../components/glass";
 export default function Home() {
   const { user, isSignedIn, refresh } = useIdentity();
   const [showLogin, setShowLogin] = useState(false);
-  const router = useRouter();
-  const playLucky = () => router.push(GAMES[Math.floor(Math.random() * GAMES.length)].path);
 
   return (
     <div className="gl-root">
       <style>{GLASS_CSS}</style>
+      {/* Phone: the header already shows the wordmark, so don't repeat it. */}
+      <style>{`@media (max-width:640px){.gl-hero-grid .gl-h1{display:none}}`}</style>
       <div className="gl-bg" aria-hidden="true" />
 
       <div className="gl-wrap">
         <header className="gl-top glass">
           <div className="gl-brand">
             <span className="gl-logo">GAMERPLEX</span>
-            <span className="gl-mn">● MAINNET</span>
           </div>
           <SiteNav
             links={[
               { href: "#featured", label: "Play" },
-              { href: "/docs", label: "Docs" },
               { href: "#leaderboard", label: "Leaderboard" },
               { href: "/download", label: "Get app" },
-              { href: "/profile", label: "Profile" },
             ]}
             right={
               isSignedIn ? (
@@ -56,33 +52,15 @@ export default function Home() {
           />
         </header>
 
-        <section className="gl-hero-grid">
-          <div>
-            <h1 className="gl-h1">GAMERPLEX</h1>
-            <p className="gl-tag">Build · Play · Own · Compete</p>
-            <button onClick={playLucky} className="gl-cta gl-cta-hero">
-              <span>🎲 I&apos;m feeling lucky — play now</span>
-              <span className="gl-cta-arrow">↗</span>
-            </button>
-            <LiveTicker />
-          </div>
-
-          <aside className="gl-signin-card glass">
-            {isSignedIn ? (
-              <>
-                <div className="gl-sc-title">Welcome back{user?.handle ? `, @${user.handle}` : ""} 👋</div>
-                <div className="gl-sc-sub">Your scores are saved. Jump back in and beat your best.</div>
-                <button onClick={playLucky} className="gl-cta" style={{ marginTop: 14 }}><span>Play a game</span><span className="gl-cta-arrow">↗</span></button>
-                <Link href="/profile" className="gl-sc-link">Your profile →</Link>
-              </>
-            ) : (
-              <>
-                <div className="gl-sc-title">Save your scores</div>
-                <div className="gl-sc-sub">Play free right now. Sign in when you want to keep your rank — the button is top right.</div>
-                <button onClick={playLucky} className="gl-cta" style={{ marginTop: 14 }}><span>Play a game</span><span className="gl-cta-arrow">↗</span></button>
-              </>
-            )}
-          </aside>
+        {/* One message, then the games. The grid is the call to action. */}
+        <section className="gl-hero-grid" style={{ display: "block" }}>
+          <h1 className="gl-h1">GAMERPLEX</h1>
+          <p className="gl-tag" style={{ textTransform: "none", letterSpacing: 0 }}>
+            {isSignedIn
+              ? `Welcome back${user?.handle ? `, @${user.handle}` : ""}. Your scores are saved.`
+              : "Free games in your browser. Tap one to play."}
+          </p>
+          <LiveTicker />
         </section>
 
         {/* streak strip — OUTSIDE .gl-hero-grid so it shows on web, PWA, and the
@@ -92,7 +70,7 @@ export default function Home() {
         <div style={{ margin: "0 0 12px" }}><DailyGoalWidget /></div>
         <div style={{ margin: "0 0 24px" }}><LeagueWidget /></div>
 
-        <h2 id="featured" className="gl-h2">Play free — {GAMES.length} live now</h2>
+        <h2 id="featured" className="gl-h2">Pick a game</h2>
         <GameGrid />
 
         <h2 id="leaderboard" className="gl-h2">Leaderboard <span className="gl-h2-sub">· live, on-chain</span></h2>
@@ -119,10 +97,10 @@ export default function Home() {
 
         <div style={{ marginTop: 30 }}><CommunityLinks tone="light" /></div>
         <div style={{ textAlign: "center", marginTop: 12 }}><Link href="/download" style={{ color: "#b388ff", fontWeight: 700, fontSize: 13.5 }}>▶ Get the Gamerplex app →</Link></div>
-        <p className="gl-foot">One tap to play · free, no sign-in · Flipcash to save your score · a Solana wallet to save on-chain</p>
+        <p className="gl-foot">Free to play, no sign-in needed. Sign in with email to save your scores.</p>
       </div>
 
-      <EmailLoginModal open={showLogin} onClose={() => { setShowLogin(false); void refresh(); }} title="Sign in to Gamerplex" subtitle="Flipcash is the fastest way in — no password, nothing to install." />
+      <EmailLoginModal open={showLogin} onClose={() => { setShowLogin(false); void refresh(); }} title="Sign in to save your scores" />
     </div>
   );
 }

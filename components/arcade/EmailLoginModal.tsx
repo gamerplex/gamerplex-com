@@ -16,7 +16,7 @@ const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 export default function EmailLoginModal({
   open,
   onClose,
-  title = "Save your score & streak",
+  title = "Sign in to save your scores",
   subtitle = "Flipcash is the fastest way in — no password, nothing to install.",
   // Email is offered at the front door again, as one of three equal choices. If a send
   // fails the modal says so immediately rather than faking a 'check your inbox'.
@@ -233,10 +233,11 @@ export default function EmailLoginModal({
           <>
             <div style={{ fontSize: 18, fontWeight: 800, color: "#f4f2fb", marginBottom: 6, paddingRight: 28 }}>{hinted ? "Welcome back 👋" : title}</div>
 
-            {emailStep ? (
+            {/* Email first, right here: one field, one button. Everything else is behind "More ways". */}
+            {allowEmail && (
               <>
                 <div style={{ fontSize: 13, color: "#9a92b5", lineHeight: 1.5, margin: "0 0 14px" }}>
-                  {native ? "We'll send a 6-digit code." : "We'll send a one-tap sign-in link."}
+                  {native ? "Free. We'll email you a 6-digit code." : "Free, no password. We'll email you a sign-in link."}
                 </div>
                 <input
                   ref={inputRef}
@@ -244,6 +245,7 @@ export default function EmailLoginModal({
                   inputMode="email"
                   autoComplete="email"
                   placeholder="you@email.com"
+                  data-testid="signin-email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && submit()}
@@ -258,23 +260,20 @@ export default function EmailLoginModal({
                 <button onClick={submit} disabled={state === "sending"} style={{ ...primaryBtn, opacity: state === "sending" ? 0.7 : 1 }}>
                   {state === "sending" ? "Sending…" : native ? "Email me a code" : "Email me a sign-in link"}
                 </button>
-                <button
-                  onClick={() => { setEmailStep(false); setErr(null); }}
-                  style={{ width: "100%", marginTop: 10, background: "transparent", border: "none", color: "#8a83a5", fontSize: 12.5, cursor: "pointer" }}
-                >
-                  ← Back
-                </button>
               </>
+            )}
+            {emailStep || !allowEmail ? (
+              <div style={{ marginTop: 14 }}>
+                <AuthPanel onEmail={null} busy={state === "sending"} onDone={onClose} />
+              </div>
             ) : (
-              <>
-                {/* Email is NOT offered at the front door. It cannot be delivered -- the
-                    sending domain is unverified and own1 currently fails DNS on the SMTP
-                    host -- so showing it here sends people down a path that silently ends.
-                    It survives as an OPTIONAL recovery address in Profile, where someone
-                    already signed in can add one and the page can be honest about whether
-                    the mail actually went. */}
-                <AuthPanel onEmail={allowEmail ? () => setEmailStep(true) : null} busy={state === "sending"} onDone={onClose} />
-              </>
+              <button
+                onClick={() => setEmailStep(true)}
+                data-testid="signin-more"
+                style={{ width: "100%", marginTop: 12, background: "transparent", border: "none", color: "#8a83a5", fontSize: 12.5, cursor: "pointer" }}
+              >
+                More ways to sign in
+              </button>
             )}
           </>
         )}

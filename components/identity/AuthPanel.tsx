@@ -62,9 +62,11 @@ export default function AuthPanel({
 
   return (
     <div style={wrap}>
-      <p style={lede}>
-        One account. Pick whichever you already have.
-      </p>
+      {onEmail && (
+        <p style={lede}>
+          One account. Pick whichever you already have.
+        </p>
+      )}
 
       {/* 1. EMAIL. Free and familiar; first so "free" on the page is never followed by a price. */}
       {onEmail && (
