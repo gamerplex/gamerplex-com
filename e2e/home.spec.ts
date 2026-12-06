@@ -16,7 +16,7 @@ test.describe('homepage', () => {
   test('all game thumbnails load (no broken images)', async ({ page }) => {
     await page.goto('/');
     for (const g of GAMES) {
-      const img = page.locator(`img[src*="/games/${g}/banner.png"]`);
+      const img = page.locator(`img[src*="/games/${g}/banner.webp"]`);
       await expect(img, `${g} <img> present`).toBeVisible();
       const loaded = await img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0);
       expect(loaded, `${g} thumbnail decoded`).toBeTruthy();

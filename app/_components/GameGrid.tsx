@@ -58,11 +58,16 @@ export default function GameGrid() {
 
   return (
     <div className="gl-grid">
-      {ordered.map((g) => {
+      {ordered.map((g, i) => {
         const n = plays[g.slug] ?? 0;
         return (
           <Link key={g.name} href={g.path} className="gl-card" style={{ ["--accent" as string]: g.accent }}>
-            <div className="gl-card-img" style={{ backgroundImage: `url(/games/${g.slug}/banner.png)` }} />
+            <div className="gl-card-img">
+              {/* First row loads eagerly (LCP); the rest wait until scrolled near. */}
+              <img src={`/games/${g.slug}/banner.webp`} alt="" width={640} height={360} decoding="async"
+                loading={i < 4 ? "eager" : "lazy"} fetchPriority={i < 2 ? "high" : "auto"}
+                onError={(e) => { const im = e.currentTarget; if (im.src.endsWith(".webp")) im.src = `/games/${g.slug}/banner.png`; }} />
+            </div>
             <span className="gl-arrow">↗</span>
             {n > 0 && <span className="gl-card-plays">🔥 {n.toLocaleString()} plays</span>}
             <div className="gl-card-info">

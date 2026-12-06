@@ -64,7 +64,9 @@ export default function StarterPackOffer({
   }, [owned]);
 
   // Owning it, or not being able to describe it accurately, both mean show nothing.
-  if (owned || failed || !intent) return null;
+  if (owned || failed) return null;
+  // Hold the offer's height while it loads so the grid below does not jump (CLS).
+  if (!intent) return <section className="fcp fcp-skel" aria-hidden="true"><style>{CSS}</style></section>;
 
   const { pack, payUrl, priceUsd } = intent;
   const promoItem = pack.promo.active ? pack.promo.items[0] : null;
@@ -184,6 +186,8 @@ export default function StarterPackOffer({
 }
 
 const CSS = `
+.fcp-skel{min-height:550px}
+@media (min-width:700px){.fcp-skel{min-height:457px}}
 .fcp{border:1px solid var(--shell-line,#2a1b3d);border-radius:16px;padding:16px;margin:0 0 18px;
   background:linear-gradient(160deg,rgba(255,46,136,.10),rgba(0,0,0,0) 60%),var(--shell-card,#140a22)}
 .fcp-head{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}

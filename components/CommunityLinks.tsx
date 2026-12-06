@@ -20,7 +20,7 @@ function Icon({ social, color }: { social: Social; color: string }) {
   // Flipcash brand mark (public/flipcash.png).
   if (social === "flipcash") {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src="/flipcash.png" alt="" width={16} height={16} style={{ borderRadius: 4, display: "block" }} aria-hidden="true" />;
+    return <img src="/flipcash-64.png" alt="" width={16} height={16} style={{ borderRadius: 4, display: "block" }} aria-hidden="true" />;
   }
   return (
     <svg width={16} height={16} viewBox="0 0 24 24" fill={color} aria-hidden="true" focusable="false">

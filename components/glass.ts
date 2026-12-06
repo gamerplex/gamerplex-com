@@ -66,7 +66,7 @@ export const GLASS_CSS = `
   .gl-sc-sub { font-size:13px; color:rgba(255,255,255,0.78); margin-top:6px; line-height:1.5; }
   .gl-sc-sub b { color:${GREEN}; }
   .gl-sc-note { font-size:11px; color:rgba(255,255,255,0.5); margin-top:10px; }
-  .gl-sc-link { display:inline-block; margin-top:12px; color:${PURPLE}; font-weight:800; font-size:13px; text-decoration:none; }
+  .gl-sc-link { display:inline-block; margin-top:12px; color:#c39bff; font-weight:800; font-size:13px; text-decoration:none; }
 
   .gl-h2 { font-size:22px; font-weight:900; letter-spacing:-0.5px; margin:6px 0 14px; }
   .gl-h2-sub { font-size:13px; font-weight:600; color:rgba(255,255,255,0.55); }
@@ -77,7 +77,8 @@ export const GLASS_CSS = `
     .gl-card:hover { transform:translateY(-4px); box-shadow:0 24px 64px rgba(0,0,0,0.5); }
   }
   .gl-card:active { transform:scale(0.985); }
-  .gl-card-img { position:absolute; inset:0; background-size:cover; background-position:center; }
+  .gl-card-img { position:absolute; inset:0; }
+  .gl-card-img img { width:100%; height:100%; object-fit:cover; display:block; }
   .gl-card-img::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg, color-mix(in srgb, var(--accent) 16%, transparent) 0%, transparent 30%, rgba(7,6,15,0.30) 58%, rgba(7,6,15,0.74) 80%, rgba(7,6,15,0.93) 100%); }
   .gl-arrow { position:absolute; top:12px; right:12px; z-index:2; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:15px; background:rgba(10,10,18,0.35); border:1px solid rgba(255,255,255,0.3); backdrop-filter:blur(8px); color:#fff; }
   .gl-card-plays { position:absolute; top:12px; left:12px; z-index:2; display:inline-flex; align-items:center; gap:4px; padding:4px 9px; border-radius:999px; font-size:11px; font-weight:800; color:#fff; background:rgba(10,10,18,0.5); border:1px solid rgba(255,120,60,0.5); backdrop-filter:blur(8px); text-shadow:0 1px 4px rgba(0,0,0,0.6); white-space:nowrap; }
